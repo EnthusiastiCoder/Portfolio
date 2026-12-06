@@ -23,3 +23,6 @@ AGENTS.md
 # Generated data
 src/data/snapshots/
 
+
+# Google Search Console verification file: kept byte-for-byte as Google issued it
+public/google*.html
