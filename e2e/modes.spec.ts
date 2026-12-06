@@ -90,77 +90,42 @@ test.describe("mode layouts (T28)", () => {
 });
 
 test.describe("project media per mode (T29)", () => {
-  /** Scrolls the deck to card i's hold position (the still part of its segment). */
-  async function holdCard(page: Page, i: number): Promise<void> {
-    await page.evaluate((index) => {
-      const deck = document.querySelector<HTMLElement>("[data-deck]")!;
-      const n = deck.querySelectorAll("article[data-deck-card]").length;
-      const top = deck.getBoundingClientRect().top + window.scrollY;
-      const travel = deck.offsetHeight - window.innerHeight;
-      const p = Math.min(index + 0.2, n - 1);
-      window.scrollTo({ top: top + (travel * p) / (n - 1), behavior: "instant" });
-    }, i);
-    await frames(page);
-    await settle(page, "#projects article[data-deck-card], #projects figure[data-fan-card]");
-  }
-
-  test("red #projects shows 5 overview screens, each opening a large architecture diagram", async ({
+  test("red #projects shows 4 cards, each opening its page with a large architecture diagram", async ({
     page,
   }) => {
     await open(page, "red");
-    const screens = page.locator("#projects article[data-deck-card]");
-    await expect(screens).toHaveCount(5);
-    await holdCard(page, 0);
-    const button = page.locator("#projects article[data-deck-card][data-current] .pj-open");
-    await expect(button).toHaveCount(1);
-    await button.click();
-    const diagram = page.locator("dialog.pd[open] svg[data-diagram]");
+    const cards = page.locator("#projects article[data-project-card]");
+    await expect(cards).toHaveCount(4);
+    await cards.first().scrollIntoViewIfNeeded();
+    await expect(cards.first().locator("dl.pj-figure")).toBeVisible();
+    await cards.first().locator(".pj-link").click();
+    await page.waitForURL(/\/projects\/[a-z0-9-]+$/);
+    const diagram = page.locator("svg[data-diagram]").first();
     await expect(diagram).toBeVisible();
     const width = await diagram.evaluate((el) => el.getBoundingClientRect().width);
-    expect(width, "diagram fills most of a 1440 px view").toBeGreaterThan(1100);
+    // The page lays the diagram in its content column (about 620 px at 1440).
+    expect(width, "diagram is large on a 1440 px view").toBeGreaterThan(560);
   });
 
-  test("blue #projects shows at least 4 large loaded images", async ({ page }) => {
+  test("blue #projects shows all 12 usage shots loaded at once", async ({ page }) => {
     await open(page, "blue");
-    const srcs = new Set<string>();
-    for (let i = 0; i < 5; i++) {
-      await holdCard(page, i);
-      // The current card's fan: 3 usage shots, each visible and decoded at full size.
-      await expect
-        .poll(
-          () =>
-            page
-              .locator("#projects article[data-deck-card][data-current] [data-fan-card] img")
-              .evaluateAll((imgs) =>
-                imgs
-                  .filter((img) => {
-                    const el = img as HTMLImageElement;
-                    const r = el.getBoundingClientRect();
-                    const cs = getComputedStyle(el);
-                    return (
-                      r.width > 0 &&
-                      r.height > 0 &&
-                      cs.visibility !== "hidden" &&
-                      cs.display !== "none" &&
-                      el.complete &&
-                      el.naturalWidth >= 1000
-                    );
-                  })
-                  .map(
-                    (img) => (img as HTMLImageElement).currentSrc || (img as HTMLImageElement).src,
-                  ),
-              ),
-          { timeout: 15_000, message: `card ${i} fan images loaded` },
-        )
-        .toHaveLength(3);
-      const now = await page
-        .locator("#projects article[data-deck-card][data-current] [data-fan-card] img")
-        .evaluateAll((imgs) =>
-          imgs.map((img) => (img as HTMLImageElement).getAttribute("src") ?? ""),
-        );
-      for (const s of now) srcs.add(s);
-    }
-    expect(srcs.size, `distinct loaded shots: ${[...srcs].join(", ")}`).toBeGreaterThanOrEqual(4);
-    expect(srcs.size).toBe(15);
+    await page.locator("#projects [data-project-grid]").scrollIntoViewIfNeeded();
+    await frames(page);
+    await settle(page, "#projects figure[data-fan-card]");
+    await expect
+      .poll(
+        () =>
+          page.locator("#projects [data-fan-card] img").evaluateAll((imgs) =>
+            imgs
+              .filter((img) => {
+                const el = img as HTMLImageElement;
+                const r = el.getBoundingClientRect();
+                return r.width > 0 && r.height > 0 && el.complete && el.naturalWidth >= 384;
+              })
+              .map((img) => img.getAttribute("src") ?? ""),
+          ),
+        { timeout: 15_000, message: "fan images loaded" },
+      )
+      .toHaveLength(12);
   });
 });

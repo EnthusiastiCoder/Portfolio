@@ -434,163 +434,6 @@
         animation: grid-drift linear both;
         animation-timeline: scroll(root);
       }
-
-      /* ---------- Projects: the 3D deck in a folder (every mode) ---------- */
-      /* A tall wrapper holds a sticky pin; each card is scrubbed on the
-         wrapper's view timeline, one 100vh segment per card. The move fills
-         the whole segment and tracks the scroll 1:1: the front card leaves
-         upward by exactly the distance scrolled (one segment, 100vh), peeling
-         out of the folder with a small tilt, while the cards behind rise one
-         slot over the same distance. No hold (nothing still while the page
-         scrolls, which felt stuck) and no burst (a card covering 2-3x the
-         scroll, which felt like flying off): the deck moves like the rest of
-         the page, on native scroll, the same for wheel, trackpad and touch.
-         See research/2026-12-06_scroll-deck-ux.md.
-         Transforms only: no opacity, filter or mask on a card or above it,
-         so every card frosts the rain at every frame. Each card carries its
-         own perspective(), so no ancestor needs preserve-3d. */
-      /* The hinge: like the usage-shot fan, every card turns about one pivot
-         (--hinge-x/--hinge-y from its own origin, set in globals.css next to
-         the fan's): the cards behind fan out on it, a card swings in on it as
-         it rises to the front, and swings away on it as it peels off. */
-      @keyframes deck-rise2 {
-        from {
-          transform: translate(var(--hinge-x), var(--hinge-y))
-            rotate(calc(var(--deck-a2) + 2 * var(--deck-hover)))
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(2.2rem)
-            scale(0.91);
-        }
-        100% {
-          transform: translate(var(--hinge-x), var(--hinge-y))
-            rotate(calc(var(--deck-a1) + var(--deck-hover)))
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(1.1rem)
-            scale(0.955);
-        }
-      }
-      @keyframes deck-rise1 {
-        from {
-          transform: translate(var(--hinge-x), var(--hinge-y))
-            rotate(calc(var(--deck-a1) + var(--deck-hover)))
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(1.1rem)
-            scale(0.955);
-        }
-        100% {
-          transform: translate(var(--hinge-x), var(--hinge-y)) rotate(0deg)
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(0) scale(1);
-        }
-      }
-      @keyframes deck-peel {
-        from {
-          transform: perspective(1400px) translate(var(--hinge-x), var(--hinge-y)) rotate(0deg)
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(0)
-            rotateX(0deg) scale(1);
-        }
-        100% {
-          transform: perspective(1400px) translate(var(--hinge-x), var(--hinge-y))
-            rotate(var(--deck-peel-a))
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(-100vh)
-            rotateX(-8deg) scale(0.98);
-        }
-      }
-      @keyframes fan-open {
-        from {
-          rotate: 0deg;
-        }
-        to {
-          rotate: calc(var(--k) * var(--fan-a));
-        }
-      }
-      html[data-effects="full"] [data-deck] {
-        --seg: calc(100% / (var(--deck-count, 5) - 1));
-        position: relative;
-        height: calc(var(--deck-count, 5) * 100vh);
-        view-timeline-name: --deck;
-        /* The default inset (auto) takes the page's scroll-padding-top (4.5rem,
-           for the header), which shifted every segment 72px early: card 1
-           had already moved 8% when the pin engaged. Zero keeps the segments
-           on the pin, matching DeckController's progress. */
-        view-timeline-inset: 0;
-      }
-      html[data-effects="full"] [data-deck-pin] {
-        position: sticky;
-        top: 0;
-        display: block;
-        height: 100vh;
-        padding: 0;
-        overflow: clip;
-      }
-      html[data-effects="full"] [data-deck-pin] > .deck-folder,
-      html[data-effects="full"] [data-deck-pin] > .deck-lip {
-        display: block;
-      }
-      /* Slots: the front card flat, the next two lower and smaller, so their
-         bottom edges peek out under it. Earlier cards stack in front. */
-      html[data-effects="full"] [data-deck-card] {
-        position: absolute;
-        top: var(--deck-top);
-        inset-inline: var(--deck-x);
-        z-index: calc(5 - var(--i));
-        width: auto;
-        height: var(--deck-h);
-        min-height: 0;
-        transform: translate(var(--hinge-x), var(--hinge-y))
-          rotate(calc(var(--deck-a2) + 2 * var(--deck-hover)))
-          translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(2.2rem)
-          scale(0.91);
-        transform-origin: 50% 100%;
-        animation:
-          deck-rise2 linear forwards,
-          deck-rise1 linear forwards,
-          deck-peel linear forwards;
-        animation-timeline: --deck, --deck, --deck;
-        animation-range:
-          contain calc((var(--i) - 2) * var(--seg)) contain calc((var(--i) - 1) * var(--seg)),
-          contain calc((var(--i) - 1) * var(--seg)) contain calc(var(--i) * var(--seg)),
-          contain calc(var(--i) * var(--seg)) contain calc((var(--i) + 1) * var(--seg));
-      }
-      html[data-effects="full"] [data-deck-card]:first-of-type {
-        transform: none;
-        animation-name: none, none, deck-peel;
-      }
-      html[data-effects="full"] [data-deck-card]:nth-of-type(2) {
-        transform: translate(var(--hinge-x), var(--hinge-y))
-          rotate(calc(var(--deck-a1) + var(--deck-hover)))
-          translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(1.1rem)
-          scale(0.955);
-        animation-name: none, deck-rise1, deck-peel;
-      }
-      html[data-effects="full"] [data-deck-card]:last-of-type {
-        animation-name: deck-rise2, deck-rise1, none;
-        /* The page can stop a hair short of the scroll end, so the last card
-           lands just before it and holds flat at the end. */
-        animation-range:
-          contain calc((var(--i) - 2) * var(--seg)) contain calc((var(--i) - 1) * var(--seg)),
-          contain calc((var(--i) - 1) * var(--seg)) contain calc(var(--i) * var(--seg) - 2%),
-          contain calc(var(--i) * var(--seg)) contain calc((var(--i) + 1) * var(--seg));
-      }
-      /* Every card takes clicks wherever it shows (the stacking order decides
-         which card is under the pointer, mid-move too); only the cards showing
-         more than a peeking edge pay for the frost (data-near, set by
-         DeckController).
-         The rest show at most an edge under the front card, so they take the
-         same surface laid over the page background instead: no rain through
-         them, and no blur to paint on every frame. */
-      html[data-effects="full"] [data-deck-card]:not([data-near]) {
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-        background: linear-gradient(var(--panel-bg), var(--panel-bg)), var(--color-bg);
-      }
-      /* Each card's fan opens over the move that brings the card to the front
-         (the first card's as the deck enters the screen). */
-      html[data-effects="full"] [data-deck-card] [data-fan-card] {
-        animation: fan-open linear both;
-        animation-timeline: --deck;
-        animation-range: contain calc((var(--i) - 0.5) * var(--seg)) contain
-          calc(var(--i) * var(--seg));
-      }
-      html[data-effects="full"] [data-deck-card]:first-of-type [data-fan-card] {
-        animation-range: entry 40% entry 100%;
-      }
     }
   }
 }
@@ -599,8 +442,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-enter],
   .section-word,
-  [data-deck-card],
-  [data-fan-card],
   [data-diagram] * {
     animation: none !important;
   }
@@ -609,8 +450,6 @@
 /* Calm effects: the same, whatever the motion preference. */
 html[data-effects="calm"] [data-enter],
 html[data-effects="calm"] .section-word,
-html[data-effects="calm"] [data-deck-card],
-html[data-effects="calm"] [data-fan-card],
 html[data-effects="calm"] [data-diagram] * {
   animation: none !important;
 }

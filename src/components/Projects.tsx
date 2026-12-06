@@ -1,20 +1,17 @@
-import ProductDeck from "@/components/projects/ProductDeck";
-import ProjectDetail from "@/components/projects/ProjectDetail";
-import ProjectDetailController from "@/components/projects/ProjectDetailController";
+import ProjectGridCard from "@/components/projects/ProjectGridCard";
 import SectionHeading from "@/components/SectionHeading";
 import SectionWord from "@/components/motion/SectionWord";
-import { getAllProjects } from "@/lib/projects";
+import { getTopProjects } from "@/lib/projects";
 
 /**
- * The 5 products, in showcase order, as a 3D deck of cards in a folder
- * (ProductDeck), the same in every mode: each card is one product's overview
- * beside a fan of 3 usage shots, and the number on it follows the mode (red
- * the measured impact, blue and green a user-facing figure). In every mode a
- * click on a product opens its full-screen detail view (the large
- * architecture, then the details), rendered here as closed dialogs.
+ * The top 4 products at once, the same in every mode, in one normal section
+ * that scrolls like the others: a 2x2 grid on desktops and one column on
+ * phones. Each card keeps its fan of 3 usage shots and opens the product's
+ * /projects/<slug> page. The other products keep their pages (and their
+ * sitemap entries); they just are not on the home grid.
  */
 export default function Projects() {
-  const products = getAllProjects();
+  const products = getTopProjects();
   return (
     <section
       id="projects"
@@ -25,14 +22,12 @@ export default function Projects() {
       <SectionWord align="right">Products</SectionWord>
       <div className="sect-inner">
         <SectionHeading id="projects-title" command="ls ~/products --long" title="Projects" />
+        <div data-project-grid="" className="pj-grid">
+          {products.map((project) => (
+            <ProjectGridCard key={project.slug} project={project} />
+          ))}
+        </div>
       </div>
-      <div className="projects-flow">
-        <ProductDeck projects={products} />
-      </div>
-      {products.map((project, i) => (
-        <ProjectDetail key={project.slug} project={project} index={i} count={products.length} />
-      ))}
-      <ProjectDetailController />
     </section>
   );
 }

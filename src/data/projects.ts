@@ -14,7 +14,7 @@ export interface Screenshot {
   focus?: string;
 }
 
-/** One themed still of the product in real use, shown in the projects deck. */
+/** One themed still of the product in real use, shown in its card's fan on the home grid. */
 export interface UsageShot {
   /** `/projects/<slug>/use-<n>.webp`; the file lives under `public/`. */
   src: string;

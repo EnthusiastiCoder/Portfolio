@@ -3,15 +3,15 @@ import type { CSSProperties } from "react";
 import type { Project } from "@/data/projects";
 
 /**
- * A product's 3 usage shots as a hinged fan. The three cards share one box,
- * so they pivot on one shared hinge (globals.css sets the transform-origin:
- * below the cards on desktops, left of them on phones); each one's --k (-1, 0,
- * 1) sets its angle. scroll.css opens the fan as the card arrives, and hover
- * spreads it further. The last step (the result) is on top.
+ * A product's 3 usage shots as a hinged fan, always open. The three shots
+ * share one box, so they pivot on one shared hinge below them (globals.css
+ * sets the transform-origin); each one's --k (-1, 0, 1) sets its angle.
+ * Hovering the card spreads the fan a little further; nothing here follows
+ * the scroll. The last step (the result) is on top.
  */
 export default function UsageFan({ project }: { project: Project }) {
   return (
-    <div data-fan="" className="ov-fan">
+    <div data-fan="" className="pj-fan">
       {project.usage.map((shot, n) => (
         <figure
           key={shot.src}
@@ -24,7 +24,7 @@ export default function UsageFan({ project }: { project: Project }) {
             alt={shot.alt}
             width={shot.width}
             height={shot.height}
-            sizes="(min-width: 900px) 1080px, (min-resolution: 2dppx) 90vw, 1000px"
+            sizes="(min-width: 1200px) 400px, (min-width: 768px) 40vw, 70vw"
             loading="lazy"
           />
           <figcaption className="fan-step">

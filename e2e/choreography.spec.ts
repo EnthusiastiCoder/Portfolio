@@ -34,62 +34,6 @@ test.describe("choreography (T30)", () => {
       .evaluateAll((els) => Array.from(new Set(els.map((e) => e.getAttribute("data-enter")))));
     expect(values.length, `data-enter values: ${values.join(",")}`).toBeGreaterThanOrEqual(5);
   });
-
-  for (const pill of ["red", "blue", "both"] as const) {
-    test(`${pill} pins the project deck with position: sticky`, async ({ page }) => {
-      await open(page, pill);
-      const pin = page.locator("[data-deck-pin]").first();
-      await expect(pin).toBeAttached();
-      expect(await pin.evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
-    });
-  }
-
-  test("at mid-peel 1 to 2 the front two deck cards have different transforms", async ({
-    page,
-  }) => {
-    await open(page, "blue");
-    const deck = page.locator("[data-deck]").first();
-    await expect(deck).toBeAttached();
-    // Mid-peel from card i to i+1 sits at (i + 0.75) / (n - 1) of the deck's travel.
-    const mid = await deck.evaluate((el: HTMLElement) => {
-      const n = el.querySelectorAll("article[data-deck-card]").length;
-      const top = el.getBoundingClientRect().top + window.scrollY;
-      const travel = el.offsetHeight - window.innerHeight;
-      return top + (travel * 0.75) / (n - 1);
-    });
-    await page.evaluate((to) => window.scrollTo({ top: to, behavior: "instant" }), mid);
-
-    const cards = () =>
-      page.locator("[data-deck-card]").evaluateAll((els) =>
-        els.map((el) => {
-          const cs = getComputedStyle(el);
-          let s = 1;
-          let tx = 0;
-          let ty = 0;
-          if (cs.scale && cs.scale !== "none") s *= parseFloat(cs.scale.split(" ")[0]);
-          if (cs.transform && cs.transform !== "none") {
-            const m = new DOMMatrixReadOnly(cs.transform);
-            s *= Math.hypot(m.m11, m.m12, m.m13);
-            tx = m.m41;
-            ty = m.m42;
-          }
-          return { s, tx, ty };
-        }),
-      );
-    expect(await cards(), "deck cards").toHaveLength(5);
-    // The scroll-driven deck catches up within a few frames.
-    await expect
-      .poll(
-        async () => {
-          const [a, b] = await cards();
-          return (
-            Math.abs(a.s - b.s) > 0.05 || Math.abs(a.tx - b.tx) > 20 || Math.abs(a.ty - b.ty) > 20
-          );
-        },
-        { message: "card 0 and card 1 transforms differ at mid-peel" },
-      )
-      .toBe(true);
-  });
 });
 
 test.describe("reduced motion (T31)", () => {
@@ -117,13 +61,6 @@ test.describe("reduced motion (T31)", () => {
         ),
       )
       .toEqual([]);
-  });
-
-  test("the project deck is not sticky", async ({ page }) => {
-    await open(page, "blue");
-    const pin = page.locator("[data-deck-pin]").first();
-    await expect(pin).toBeAttached();
-    expect(await pin.evaluate((el) => getComputedStyle(el).position)).not.toBe("sticky");
   });
 });
 
