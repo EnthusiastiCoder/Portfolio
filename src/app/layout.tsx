@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import Beacon from "@/components/Beacon";
 import MotionProvider from "@/components/MotionProvider";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
         <RainLoader />
         <FluidLoader />
         <BreathingCursor />
+        <Beacon />
       </body>
     </html>
   );

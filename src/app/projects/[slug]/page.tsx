@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import ModeOnly from "@/components/ModeOnly";
 import ArchitectureDiagram from "@/components/projects/ArchitectureDiagram";
 import { PrimaryCta, ProductShot, SourceLink } from "@/components/projects/ProductCard";
-import { projects } from "@/data/projects";
+import { siteConfig } from "@/config/site";
+import { projects, type Project } from "@/data/projects";
 import { formatMonth } from "@/lib/format";
 import { formatSource, getProjectBySlug } from "@/lib/projects";
 
@@ -23,13 +24,65 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   const project = getProjectBySlug(slug);
   if (!project) return {};
   const url = `/projects/${project.slug}`;
+  const image = shareImage(project);
   return {
     title: project.title,
     description: project.summary,
     alternates: { canonical: url },
-    openGraph: { type: "article", url, title: project.title, description: project.summary },
-    twitter: { card: "summary_large_image", title: project.title, description: project.summary },
+    openGraph: {
+      type: "article",
+      url,
+      title: project.title,
+      description: project.summary,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: project.title,
+      description: project.summary,
+      images: [image.url],
+    },
   };
+}
+
+/** The product's first screenshot, or the site's share card when it has none (SyncPlay). */
+function shareImage(project: Project) {
+  const shot = project.screenshots?.[0];
+  if (shot) return { url: shot.src, width: shot.width, height: shot.height, alt: shot.alt };
+  return {
+    url: "/opengraph-image",
+    width: 1200,
+    height: 630,
+    alt: `${siteConfig.name}: ${project.title}`,
+  };
+}
+
+/** SoftwareApplication plus a breadcrumb, so search engines see what the page is about. */
+function projectJsonLd(project: Project) {
+  const pageUrl = `${siteConfig.url}/projects/${project.slug}`;
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: project.title,
+      description: project.summary,
+      url: project.primaryCta.href,
+      applicationCategory: "UtilitiesApplication",
+      image: new URL(shareImage(project).url, siteConfig.url).toString(),
+      author: { "@type": "Person", name: siteConfig.name, url: siteConfig.url },
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      ...(project.repo ? { codeRepository: project.repo } : {}),
+      mainEntityOfPage: pageUrl,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: siteConfig.name, item: siteConfig.url },
+        { "@type": "ListItem", position: 2, name: project.title, item: pageUrl },
+      ],
+    },
+  ];
 }
 
 export default async function ProjectPage({ params }: { params: Promise<Params> }) {
@@ -42,6 +95,12 @@ export default async function ProjectPage({ params }: { params: Promise<Params> 
 
   return (
     <main id="main" className="detail" data-motion="red">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(projectJsonLd(project)).replace(/</g, "\\u003c"),
+        }}
+      />
       <p className="detail-back">
         <Link href="/#projects">Back to products</Link>
       </p>

@@ -8,7 +8,7 @@ export const siteConfig = {
   name: "Arpan Mandal",
   title: "Arpan Mandal — Software Engineer",
   description:
-    "Arpan Mandal is a software engineer building fast, reliable web applications. Projects and skills.",
+    "Arpan Mandal is a software engineer building fast, reliable web apps and tools: Nopload, ForeverQR, QuietPDF, Framelab and SyncPlay. Projects and skills.",
   url:
     process.env.NEXT_PUBLIC_SITE_URL ?? (vercelUrl ? `https://${vercelUrl}` : "https://enthu.xyz"),
   email: "enthusiasticoder@gmail.com",
