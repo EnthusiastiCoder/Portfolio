@@ -2933,13 +2933,13 @@ html[data-pill="blue"] .sect--projects {
    same pivot, as an offset from the card's own origin (50% 100%), so the
    pivot sits left of the card on phones and below it on desktops. The cards
    behind fan out by --deck-a1 and --deck-a2; a card peeling off swings away
-   by --deck-peel-a. */
+   by --deck-peel-a, kept small so the swing adds little to the 1:1 lift. */
 .deck-card {
   --hinge-x: -105%;
   --hinge-y: -50%;
   --deck-a1: 2deg;
   --deck-a2: 4deg;
-  --deck-peel-a: -12deg;
+  --deck-peel-a: -4deg;
 }
 
 @media (min-width: 900px) {
