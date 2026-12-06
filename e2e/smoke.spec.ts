@@ -1,5 +1,4 @@
 import { test, expect } from "@playwright/test";
-import { frames, settle } from "./helpers/settle";
 import { siteConfig } from "../src/config/site";
 import { projects } from "../src/data/projects";
 import { projectLinks } from "../src/config/project-links";
@@ -63,42 +62,23 @@ test.describe("home page", () => {
     }
   });
 
-  // T25: each product overview has its primary CTA, on the same deck card as
-  // its media (the copy comes first, the fan of usage shots beside it). The CTA
-  // comes into view at its card's hold position in the pinned deck.
-  test("each project overview has a visible primary CTA beside its media", async ({ page }) => {
-    await page.goto("/?pill=red");
+  // T25: each product's primary CTA, now on its own /projects/<slug> page
+  // (the home grid shows the top 4; every product keeps its page).
+  test("each project page has a visible primary CTA", async ({ page }) => {
     for (const [slug, label] of Object.entries(CTA_LABELS)) {
       const entry = projectLinks[slug];
       expect(entry?.state, `${slug} link state`).toBe("live");
       const url = entry?.state === "live" ? entry.url : "";
+      await page.goto(`/projects/${slug}`);
       const cta = page
-        .locator("#projects a")
+        .locator("main a")
         .filter({ hasText: new RegExp(`^\\s*${label}\\s*$`) })
         .first();
-      await cta.evaluate((a) => {
-        const deck = document.querySelector<HTMLElement>("[data-deck]")!;
-        const all = [...deck.querySelectorAll("article[data-deck-card]")];
-        const i = all.indexOf(a.closest("article[data-deck-card]")!);
-        const n = all.length;
-        const top = deck.getBoundingClientRect().top + window.scrollY;
-        const travel = deck.offsetHeight - window.innerHeight;
-        const p = Math.min(i + 0.2, n - 1);
-        window.scrollTo({ top: top + (travel * p) / (n - 1), behavior: "instant" });
-      });
-      await frames(page);
-      await settle(page, "#projects article[data-deck-card], #projects figure[data-fan-card]");
       await expect(cta, `${slug} CTA`).toBeVisible();
       await expect(cta, `${slug} CTA href`).toHaveAttribute("href", url);
-
-      const hasMedia = await cta.evaluate((a) =>
-        Boolean(a.closest(".ov")?.querySelector(".ov-fan img")),
-      );
-      expect(hasMedia, `${slug} media beside the CTA`).toBe(true);
     }
   });
 
-  // T25
   test("matrix-portfolio detail page is gone", async ({ page }) => {
     const response = await page.goto("/projects/matrix-portfolio");
     expect(response?.status()).toBe(404);
@@ -159,22 +139,16 @@ test.describe("home page", () => {
 
 test.describe("project pages", () => {
   // Case 42
-  // The overview card opens the detail view; its full write-up link reaches the page.
-  test("first featured project card navigates to its detail page", async ({ page }) => {
+  // A grid card opens its product's page.
+  test("first project card navigates to its detail page", async ({ page }) => {
     await page.goto("/");
-    const open = page.locator("#projects [data-project-open]:visible").first();
-    await open.scrollIntoViewIfNeeded();
-    await open.click();
-    const card = page.locator('dialog.pd[open] a[href^="/projects/"]').first();
+    const card = page.locator("#projects article[data-project-card]").first();
     await card.scrollIntoViewIfNeeded();
-    const href = await card.getAttribute("href");
-    expect(href).toMatch(/^\/projects\/[a-z0-9-]+$/);
-    const slug = href!.replace("/projects/", "");
+    const slug = await card.getAttribute("data-project-card");
     const project = projects.find((p) => p.slug === slug);
     expect(project, `project for slug ${slug}`).toBeDefined();
-    expect(project!.featured).toBe(true);
-
-    await card.click();
+    // Anywhere on the card opens it: click the fan, not the name.
+    await card.locator("[data-fan]").click();
     await page.waitForURL(`**/projects/${slug}`);
     await expect(page.locator("h1")).toHaveText(project!.title);
   });
