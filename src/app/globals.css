@@ -213,16 +213,21 @@ a:hover {
   box-shadow: 0 0 8px rgb(0 255 65 / 0.7);
 }
 
-/* Decode overlay sits exactly on the real heading text, opaque so only one text shows. */
+/* Decode overlay sits exactly on the real heading text. No fill of its own:
+   the real text hides (keeping its box) while the overlay plays, so only one
+   text shows and the page behind stays visible. */
 .decode-wrap {
   position: relative;
   display: inline-block;
 }
 
+.decode-wrap:has(> .decode-overlay:not([hidden])) > .decode-text {
+  visibility: hidden;
+}
+
 .decode-overlay {
   position: absolute;
   inset: 0;
-  background: var(--color-surface);
   color: var(--color-accent);
   pointer-events: none;
   white-space: nowrap;

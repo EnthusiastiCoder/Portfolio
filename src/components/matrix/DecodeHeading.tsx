@@ -19,8 +19,9 @@ interface DecodeHeadingProps {
 
 /**
  * A real heading whose text never changes. A short glyph "decode" plays on an
- * opaque aria-hidden overlay on first scroll-in, on hover, and when the red
- * pill is taken. Off in calm and under reduced motion.
+ * aria-hidden overlay on first scroll-in, on hover, and when the red pill is
+ * taken; the real text hides while it plays, so the overlay needs no fill of
+ * its own and the page shows through. Off in calm and under reduced motion.
  */
 export default function DecodeHeading({
   as: Tag = "h2",
@@ -100,7 +101,7 @@ export default function DecodeHeading({
   return (
     <Tag ref={headingRef} id={id} className={className}>
       <span className="decode-wrap">
-        {children}
+        <span className="decode-text">{children}</span>
         <span ref={overlayRef} className="decode-overlay" aria-hidden="true" hidden />
       </span>
       {suffix}
