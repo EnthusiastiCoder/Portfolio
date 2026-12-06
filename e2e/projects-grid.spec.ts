@@ -136,7 +136,10 @@ test.describe("projects grid on a 1440x900 laptop", () => {
     await toGrid(page);
     const card = page.locator(CARDS).nth(1);
     const slug = await card.getAttribute("data-project-card");
-    await card.locator(".pj-pitch").click();
+    // The name's link stretches over the card, so a real click on the pitch
+    // text lands on it; click by position to prove that.
+    const box = await card.locator(".pj-pitch").boundingBox();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await page.waitForURL(`**/projects/${slug}`);
     await expect(page.locator("h1")).toBeVisible();
   });
