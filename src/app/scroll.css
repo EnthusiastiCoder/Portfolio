@@ -437,9 +437,15 @@
 
       /* ---------- Projects: the 3D deck in a folder (every mode) ---------- */
       /* A tall wrapper holds a sticky pin; each card is scrubbed on the
-         wrapper's view timeline. Every segment (one card) first holds still
-         so the card can be read, then moves: the front card peels up and out
-         of the folder in perspective while the cards behind rise one slot.
+         wrapper's view timeline, one 100vh segment per card. The move fills
+         the whole segment and tracks the scroll 1:1: the front card leaves
+         upward by exactly the distance scrolled (one segment, 100vh), peeling
+         out of the folder with a small tilt, while the cards behind rise one
+         slot over the same distance. No hold (nothing still while the page
+         scrolls, which felt stuck) and no burst (a card covering 2-3x the
+         scroll, which felt like flying off): the deck moves like the rest of
+         the page, on native scroll, the same for wheel, trackpad and touch.
+         See research/2026-12-06_scroll-deck-ux.md.
          Transforms only: no opacity, filter or mask on a card or above it,
          so every card frosts the rain at every frame. Each card carries its
          own perspective(), so no ancestor needs preserve-3d. */
@@ -448,8 +454,7 @@
          the fan's): the cards behind fan out on it, a card swings in on it as
          it rises to the front, and swings away on it as it peels off. */
       @keyframes deck-rise2 {
-        0%,
-        50% {
+        from {
           transform: translate(var(--hinge-x), var(--hinge-y))
             rotate(calc(var(--deck-a2) + 2 * var(--deck-hover)))
             translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(2.2rem)
@@ -463,8 +468,7 @@
         }
       }
       @keyframes deck-rise1 {
-        0%,
-        50% {
+        from {
           transform: translate(var(--hinge-x), var(--hinge-y))
             rotate(calc(var(--deck-a1) + var(--deck-hover)))
             translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(1.1rem)
@@ -476,8 +480,7 @@
         }
       }
       @keyframes deck-peel {
-        0%,
-        50% {
+        from {
           transform: perspective(1400px) translate(var(--hinge-x), var(--hinge-y)) rotate(0deg)
             translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(0)
             rotateX(0deg) scale(1);
@@ -485,8 +488,8 @@
         100% {
           transform: perspective(1400px) translate(var(--hinge-x), var(--hinge-y))
             rotate(var(--deck-peel-a))
-            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(-115vh)
-            rotateX(-24deg) scale(0.96);
+            translate(calc(-1 * var(--hinge-x)), calc(-1 * var(--hinge-y))) translateY(-100vh)
+            rotateX(-8deg) scale(0.98);
         }
       }
       @keyframes fan-open {
@@ -502,6 +505,11 @@
         position: relative;
         height: calc(var(--deck-count, 5) * 100vh);
         view-timeline-name: --deck;
+        /* The default inset (auto) takes the page's scroll-padding-top (4.5rem,
+           for the header), which shifted every segment 72px early: card 1
+           had already moved 8% when the pin engaged. Zero keeps the segments
+           on the pin, matching DeckController's progress. */
+        view-timeline-inset: 0;
       }
       html[data-effects="full"] [data-deck-pin] {
         position: sticky;
