@@ -176,7 +176,7 @@ async function scrollDeck(page: Page, p: number): Promise<void> {
   await settle(page, "#projects article[data-deck-card], #projects figure[data-fan-card]");
 }
 
-const hold = (i: number) => Math.min(i + 0.2, N - 1);
+const hold = (i: number) => Math.min(i, N - 1);
 const midPeel = (i: number) => i + 0.75;
 
 /** Each deck card's z-rotation in degrees and whether its transform is 3D. */
