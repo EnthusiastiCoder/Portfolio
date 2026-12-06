@@ -116,7 +116,7 @@ a:hover {
 .detail-story-grid > div,
 .me-intro,
 .me-also,
-.deck-card {
+.pj-card {
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -1421,11 +1421,6 @@ html[data-pill="blue"] .scene-hand--red {
 
 /* ---------- Projects: red blueprint broken grid ---------- */
 
-.projects-flow {
-  position: relative;
-  z-index: 1;
-}
-
 .blueprint {
   position: relative;
   overflow: clip;
@@ -2494,348 +2489,159 @@ html:not([data-pill]) .fluid-static {
     radial-gradient(ellipse 50% 50% at 78% 70%, rgb(0 179 115 / 0.16), transparent 70%);
 }
 
-/* ---------- Projects: the deck of product cards (every mode) ---------- */
+/* ---------- Projects: the top 4 products in a grid (every mode) ---------- */
 
-/* One frosted card per product. Without the pinned deck (reduced motion,
-   calm, or no animation-timeline) the cards are a plain list, one per screen,
-   and the folder is hidden; scroll.css pins the deck and plays the peel.
-   No card and no ancestor of one may set opacity, filter, mask, clip-path or
+/* One normal section, like About and Skills: native scroll, no pinning and
+   nothing driven by the scroll. One column on phones, 2x2 from tablets up.
+   Each card is a frosted surface (see the frost list at the top); no card and
+   no ancestor of one may set opacity, filter, mask, clip-path or
    mix-blend-mode: each would cut the card's backdrop off from the rain. */
-.deck {
-  --deck-x: 0.75rem;
-  --deck-top: 5.75rem;
-  --deck-h: calc(100svh - 9rem);
-  position: relative;
+.sect--projects {
+  padding-block: clamp(3rem, 8vh, 6rem);
 }
 
-@media (max-width: 767px) {
-  .deck {
-    /* The toggles' strip covers the bottom of every phone screen. */
-    --deck-h: calc(100svh - 9rem - 4.25rem - env(safe-area-inset-bottom));
-  }
+.sect--projects .sd-heading {
+  margin-bottom: 1rem;
 }
 
-/* Tablets and desktops keep out of the toggle and dot rail. */
-@media (min-width: 768px) {
-  .deck {
-    --deck-x: max(var(--rail), calc((100vw - 84rem) / 2));
-  }
-}
-
-.deck-pin {
+.pj-grid {
   display: grid;
-  gap: 1.5rem;
-  width: 100%;
-  padding-inline: var(--deck-x);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
 }
 
-/* The folder the cards stand in: a back panel with a tab, and a low front
-   lip over the bottoms of the cards behind the front one. Shown only while
-   the deck is pinned. */
-.deck-folder,
-.deck-lip {
-  display: none;
-  position: absolute;
-  inset-inline: calc(var(--deck-x) - 0.5rem);
-  max-width: 85rem;
-  margin-inline: auto;
-  pointer-events: none;
-}
-
-.deck-folder {
-  top: calc(var(--deck-top) - 0.75rem);
-  bottom: 0;
-  z-index: 0;
-  border: 1px solid var(--panel-border);
-  border-bottom: 0;
-  border-radius: 0 1rem 0 0;
-  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
-.deck-tab {
-  position: absolute;
-  bottom: 100%;
-  left: -1px;
-  height: 1.25rem;
-  padding: 0 0.875rem;
-  border: 1px solid var(--panel-border);
-  border-bottom: 0;
-  border-radius: 0.5rem 0.5rem 0 0;
-  background: inherit;
-  color: var(--color-accent);
-  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 0.6875rem;
-  line-height: 1.25rem;
-}
-
-.deck-lip {
-  bottom: 0;
-  z-index: 10;
-  height: 1.25rem;
-  border-top: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
-  background: var(--panel-bg);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-}
-
-@media (max-width: 767px) {
-  .deck-folder,
-  .deck-lip {
-    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+@media (min-width: 768px) {
+  .pj-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 }
 
-/* A card: the copy beside the fan of usage shots on desktops, over it on
-   phones, one screen high below the sticky header. */
-.ov {
-  --ov-pad-x: 1rem;
-  --ov-pad-y: 1rem;
-  --ov-h: calc(100svh - 3.5rem);
+/* A card: the fan over the copy; side by side once a card is wide enough
+   (2x2 on a laptop), so the section fits about one 1440x900 screen. */
+.pj-card {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(11rem, 1fr);
+  grid-template-rows: 11.5rem auto;
   gap: 0.875rem;
-  width: 100%;
-  max-width: 84rem;
-  height: var(--ov-h);
-  min-height: 34rem;
-  margin-inline: auto;
-  padding: var(--ov-pad-y) var(--ov-pad-x);
-}
-
-@media (max-width: 767px) {
-  .ov {
-    /* The toggles' strip covers the bottom of every phone screen. */
-    --ov-h: calc(100svh - 3.5rem - 4.25rem - env(safe-area-inset-bottom));
-  }
-}
-
-@media (min-width: 768px) {
-  .ov {
-    --ov-pad-x: clamp(1.5rem, 3vw, 2.75rem);
-    --ov-pad-y: 1.5rem;
-  }
-}
-
-/* Side by side: the copy centred in its column, the fan filling the other. */
-@media (min-width: 900px) {
-  .ov {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-    grid-template-rows: minmax(0, 1fr);
-    column-gap: clamp(1.5rem, 2.5vw, 2.5rem);
-  }
-}
-
-/* The card is the frosted surface (see the frost list at the top). */
-.deck-card {
+  min-width: 0;
+  padding: 1rem;
   border: 1px solid var(--panel-border);
   border-radius: 1.25rem;
   background: var(--panel-bg);
   box-shadow: var(--panel-glow);
+  transition:
+    border-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.pj-card:hover,
+.pj-card:focus-within {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  box-shadow:
+    var(--panel-glow),
+    0 0 18px color-mix(in srgb, var(--color-accent) 18%, transparent);
+}
+
+@media (min-width: 1100px) {
+  .pj-card {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    grid-template-rows: minmax(15rem, 1fr);
+    column-gap: 1.25rem;
+    padding: 1.25rem;
+  }
 }
 
 /* The copy sits straight on the card: a nested backdrop-filter would make the
    card its backdrop root, so the copy has no panel of its own. */
-.ov-copy {
+.pj-copy {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.75rem;
+  justify-content: center;
+  gap: 0.625rem;
   min-width: 0;
 }
 
-/* Desktop: the copy is one block with even gaps, only as tall as that block,
-   centred beside the fan, so no empty stretch opens up inside it. */
-@media (min-width: 900px) {
-  .ov-copy {
-    align-self: center;
-    gap: 1.5rem;
-  }
-}
-
-.ov-count {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  font-variant-numeric: tabular-nums;
-}
-
-.ov-name {
+.pj-name {
   color: var(--color-ink);
-  font-size: clamp(2.25rem, min(6vw, 9vh), 6rem);
+  font-size: clamp(1.5rem, 2.2vw, 2.125rem);
   font-weight: 800;
-  line-height: 0.95;
-  letter-spacing: -0.04em;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
-.ov-use {
-  max-width: 28rem;
+.pj-pitch {
   color: var(--color-ink);
-  font-size: clamp(1rem, min(1.6vw, 2.5vh), 1.5rem);
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 
-.ov-features {
+.pj-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.375rem;
 }
 
-.ov-features li {
-  padding: 0.3125rem 0.75rem;
+.pj-tags li {
+  padding: 0.25rem 0.625rem;
   border: 1px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
   border-radius: 9999px;
   background: color-mix(in srgb, var(--color-accent) 8%, transparent);
   color: var(--color-accent);
-  font-size: 0.8125rem;
+  font-size: 0.75rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
-@media (min-width: 900px) {
-  .ov-features li {
-    padding: 0.4375rem 1rem;
-    font-size: 0.9375rem;
-  }
-}
-
-.ov-figure-slot {
+.pj-figure-slot {
   width: 100%;
 }
 
-/* The number reads first, its label beside it. Red's is a dl (label first in
-   the source), so it is reversed. */
-.ov-figure {
+/* The number reads first, its label beside it; a long value ("about 250 ms")
+   pushes the label onto its own line instead of squeezing it. Red's is a dl
+   (label first in the source), so the label is reordered after the value. */
+.pj-figure {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.875rem;
-  padding-top: 0.875rem;
+  gap: 0.25rem 0.75rem;
+  padding-top: 0.625rem;
   border-top: 1px solid var(--panel-border);
 }
 
-dl.ov-figure {
-  flex-direction: row-reverse;
-  justify-content: flex-end;
+dl.pj-figure .pj-figure-label {
+  order: 1;
 }
 
-.ov-figure-value {
+.pj-figure-value {
   flex: none;
   color: var(--color-accent);
-  font-size: clamp(1.75rem, min(4vw, 6vh), 4rem);
+  font-size: clamp(1.5rem, 2.4vw, 2.25rem);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
-.ov-figure-label {
-  max-width: 15rem;
+.pj-figure-label {
+  flex: 1 1 9rem;
+  min-width: 9rem;
   color: var(--color-muted);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   line-height: 1.35;
 }
 
-/* Links in an overview sit above the open button's stretched hit area. */
-.ov-actions {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.625rem 0.75rem;
-}
-
-.ov-how {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1.125rem;
-  border: 1px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
-  border-radius: 9999px;
-  background: transparent;
-  color: var(--color-accent);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
-}
-
-.ov-how:hover {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
-}
-
-.ov-how:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
-
-.ov-how-icon {
-  width: 1em;
-  height: 1em;
-}
-
-/* Stacked (phones): the copy's height decides how much room the fan gets, so
-   it must not grow with the font. Wide system fonts (DejaVu Sans on Linux)
-   used to push the second button onto its own row and the chips onto a third
-   one, shrinking the fan below a third of the card. The two buttons now share
-   one row and shrink to fit it (a label wraps inside its button before the
-   row ever wraps), and the chips are a touch smaller. */
-@media (max-width: 899px) {
-  .ov-features {
-    gap: 0.375rem;
-  }
-
-  .ov-features li {
-    padding: 0.25rem 0.625rem;
-    font-size: 0.75rem;
-  }
-
-  .ov-actions {
-    flex-wrap: nowrap;
-    width: 100%;
-    gap: 0.5rem;
-  }
-
-  .ov-actions > .cta-primary,
-  .ov-actions > .ov-how {
-    flex: 0 1 auto;
-    min-width: 0;
-    padding: 0 0.875rem;
-    font-size: 0.875rem;
-    line-height: 1.2;
-    text-align: center;
-    white-space: normal;
-  }
-
-  .ov-actions > .ov-how {
-    justify-content: center;
-    gap: 0.375rem;
-  }
-
-  .ov-how-icon {
-    flex: none;
-  }
-}
-
-/* The fan of 3 usage shots. The three cards share one box, so they share
-   one hinge (the transform-origin): below the cards on desktops, so the fan
-   spreads sideways, and left of them on phones, so it spreads downwards.
-   --k (-1, 0, 1) sets each card's angle. The fan is a size container, and
-   each card is sized so the whole rotated fan fits it. The shots keep their
-   own 16:10 ratio: nothing is cropped. */
-.ov-fan {
-  --fan-a: 8deg;
+/* The fan of 3 usage shots, always open. The three shots share one box, so
+   they share one hinge (the transform-origin) below them, and the fan spreads
+   sideways; --k (-1, 0, 1) sets each shot's angle. The fan is a size
+   container and each shot is sized so the whole rotated fan fits it. The
+   shots keep their own 16:10 ratio: nothing is cropped. */
+.pj-fan {
+  --fan-a: 7deg;
   display: grid;
-  place-items: center start;
+  place-items: center;
   min-width: 0;
   min-height: 0;
   container-type: size;
@@ -2844,30 +2650,16 @@ dl.ov-figure {
 .fan-card {
   grid-area: 1 / 1;
   position: relative;
-  width: min(76cqw, 92cqh);
+  width: min(70cqw, 112cqh);
   aspect-ratio: 16 / 10;
-  margin: 0 0 0 5cqw;
+  margin: 0;
   overflow: visible;
-  border-radius: 0.625rem;
+  border-radius: 0.5rem;
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--color-accent) 35%, transparent),
-    0 18px 40px rgb(0 0 0 / 0.55);
-  transform-origin: -55% 50%;
-  /* The open fan; scroll.css opens it from closed as the card arrives. */
+    0 14px 30px rgb(0 0 0 / 0.5);
+  transform-origin: 50% 300%;
   rotate: calc(var(--k) * var(--fan-a));
-}
-
-@media (min-width: 900px) {
-  .ov-fan {
-    --fan-a: 11deg;
-    place-items: center;
-  }
-
-  .fan-card {
-    width: min(62cqw, 115cqh);
-    margin: 0;
-    transform-origin: 50% 230%;
-  }
 }
 
 .fan-card img {
@@ -2888,30 +2680,27 @@ html[data-pill="blue"] .sect--projects {
   --shot-tint: hue-rotate(98deg);
 }
 
-.pd-shot img {
-  filter: var(--shot-tint, none);
-}
-
 /* Each step's caption, in mono on the shot's lower left corner. */
 .fan-step {
   position: absolute;
-  bottom: 0.5rem;
-  left: 0.5rem;
-  padding: 0.125rem 0.5rem;
+  bottom: 0.375rem;
+  left: 0.375rem;
+  padding: 0.0625rem 0.375rem;
   border: 1px solid color-mix(in srgb, var(--color-accent) 35%, transparent);
-  border-radius: 0.375rem;
+  border-radius: 0.3125rem;
   background: color-mix(in srgb, var(--color-bg) 88%, transparent);
   color: var(--color-accent);
   font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
   line-height: 1.4;
   white-space: nowrap;
 }
 
-/* Hovering a card spreads its fan further (the transform composes with the
-   rotate above). The transition runs on a registered angle, not on transform:
-   a transform transition waits for the compositor to start, which lags behind
-   the hover on a busy frame; this one starts on the next main-thread frame. */
+/* Hovering a card spreads its fan a little further (the transform composes
+   with the rotate above). The transition runs on a registered angle, not on
+   transform: a transform transition waits for the compositor to start, which
+   lags behind the hover on a busy frame; this one starts on the next
+   main-thread frame. */
 @property --fan-hover {
   syntax: "<angle>";
   inherits: false;
@@ -2924,66 +2713,19 @@ html[data-pill="blue"] .sect--projects {
     transition: --fan-hover 300ms ease;
   }
 
-  html[data-effects="full"] .deck-card:hover .fan-card {
-    --fan-hover: 5deg;
+  html[data-effects="full"] .pj-card:hover .fan-card {
+    --fan-hover: 2.5deg;
   }
 }
 
-/* The product cards share the fan's hinge (scroll.css turns them on it): the
-   same pivot, as an offset from the card's own origin (50% 100%), so the
-   pivot sits left of the card on phones and below it on desktops. The cards
-   behind fan out by --deck-a1 and --deck-a2; a card peeling off swings away
-   by --deck-peel-a, kept small so the swing adds little to the 1:1 lift. */
-.deck-card {
-  --hinge-x: -105%;
-  --hinge-y: -50%;
-  --deck-a1: 2deg;
-  --deck-a2: 4deg;
-  --deck-peel-a: -4deg;
-}
-
-@media (min-width: 900px) {
-  .deck-card {
-    --hinge-x: 0%;
-    --hinge-y: 130%;
-    --deck-a1: 2.5deg;
-    --deck-a2: 5deg;
-  }
-}
-
-/* Hovering the deck spreads the cards behind further on the hinge, as hovering
-   a card spreads its shots: a registered angle with the fan's 300ms ease. */
-@property --deck-hover {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 0deg;
-}
-
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  html[data-effects="full"] .deck-card {
-    transition: --deck-hover 300ms ease;
-  }
-
-  html[data-effects="full"] .deck-pin:hover .deck-card {
-    --deck-hover: 2deg;
-  }
-}
-
-/* The product name is the button that opens the detail; its ::after
-   stretches over the whole overview, so a click anywhere opens it. */
-.pj-open {
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
+/* The product name is the link to its page; its ::after stretches over the
+   whole card, so a click anywhere on the card opens it. */
+.pj-link {
   color: inherit;
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: left;
-  cursor: pointer;
+  text-decoration: none;
 }
 
-.pj-open::after {
+.pj-link::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -2991,369 +2733,18 @@ html[data-pill="blue"] .sect--projects {
   border-radius: 1.25rem;
 }
 
-.pj-open:hover {
+.pj-card:hover .pj-link {
   color: var(--color-accent);
 }
 
-.pj-open:focus-visible {
+.pj-link:focus-visible {
   outline: none;
   color: var(--color-accent);
 }
 
-.pj-open:focus-visible::after {
+.pj-link:focus-visible::after {
   outline: 2px solid var(--color-accent);
   outline-offset: -2px;
-}
-
-/* ---------- Project detail: the full-screen dialog ---------- */
-
-.pd {
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background: var(--color-bg);
-  color: var(--color-ink);
-}
-
-.pd::backdrop {
-  background: rgb(0 0 0 / 0.7);
-}
-
-html:has(.pd[open]) {
-  overflow: hidden;
-}
-
-/* A short fade and settle; none at all under reduced motion. */
-@media (prefers-reduced-motion: no-preference) {
-  .pd[open] {
-    animation: pd-in 220ms ease-out;
-  }
-
-  @keyframes pd-in {
-    from {
-      opacity: 0;
-      transform: scale(0.98);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-}
-
-.pd-bar {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem max(1rem, calc((100% - 84rem) / 2 + 2rem));
-  border-bottom: 1px solid var(--panel-border);
-  background: var(--color-bg);
-}
-
-.pd-back {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0 1rem;
-  border: 1px solid var(--color-accent);
-  border-radius: 9999px;
-  background: none;
-  color: var(--color-accent);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pd-back:hover {
-  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
-}
-
-.pd-count {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-
-.pd-body {
-  display: grid;
-  gap: 2.5rem;
-  width: 100%;
-  max-width: 84rem;
-  margin-inline: auto;
-  padding: 2rem 1rem 4rem;
-}
-
-@media (min-width: 768px) {
-  .pd-body {
-    padding-inline: 2rem;
-  }
-}
-
-.pd-head {
-  display: grid;
-  gap: 1.5rem;
-  align-items: center;
-}
-
-@media (min-width: 900px) {
-  .pd-head {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-  }
-}
-
-.pd-title {
-  color: var(--color-ink);
-  font-size: clamp(2.5rem, 7vw, 5.5rem);
-  font-weight: 800;
-  line-height: 0.9;
-  letter-spacing: -0.04em;
-}
-
-.pd-pitch {
-  margin-top: 0.75rem;
-  color: var(--color-accent);
-  font-size: 1.25rem;
-}
-
-.pd-summary {
-  max-width: 44rem;
-  margin-top: 0.75rem;
-  color: var(--color-muted);
-  line-height: 1.6;
-}
-
-.pd-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
-  margin-top: 1.25rem;
-}
-
-.pd-shot {
-  overflow: hidden;
-  border: 1px solid var(--panel-border);
-  border-radius: 1rem;
-}
-
-.pd-shot img,
-.pd-shot svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.pd-label {
-  margin-bottom: 0.75rem;
-  color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-/* The architecture fills the width from tablets up, so the 640-unit board
-   draws its 11px labels at about 20px on a 1440px screen. Phones get the
-   same architecture as a text flow instead of a shrunken drawing. */
-.pd-arch {
-  margin: 0;
-  padding: clamp(0.75rem, 2vw, 1.5rem);
-  border: 1px solid var(--panel-border);
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--color-surface) 60%, var(--color-bg));
-}
-
-.pd-diagram {
-  width: 100%;
-  max-height: calc(100dvh - 11rem);
-}
-
-.pd-flow {
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .pd-diagram {
-    display: none;
-  }
-
-  .pd-flow {
-    display: grid;
-  }
-}
-
-/* The diagram in the dialog is always fully drawn: no scroll-driven reveal. */
-html[data-effects] .pd [data-diagram] :is(.diagram-edge, .diagram-node) {
-  animation: none;
-  transform: none;
-  opacity: 1;
-}
-
-.arch-flow {
-  gap: 1.25rem;
-}
-
-.arch-flow-group {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.arch-flow-node {
-  padding: 0.75rem 1rem;
-  border: 1.5px solid var(--color-accent);
-  border-radius: 0.5rem;
-  background: var(--color-surface);
-  font-weight: 700;
-  line-height: 1.35;
-}
-
-.arch-flow-edges {
-  display: grid;
-  gap: 0.375rem;
-  margin-left: 1rem;
-  padding-left: 1rem;
-  border-left: 1.5px solid var(--color-accent-dim);
-}
-
-.arch-flow-edge {
-  display: grid;
-  gap: 0.25rem;
-}
-
-.arch-flow-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  color: var(--color-muted);
-  font-size: 0.875rem;
-}
-
-.arch-flow-arrow {
-  color: var(--color-accent);
-}
-
-.arch-flow-node--to {
-  font-weight: 600;
-}
-
-.pd-impact {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 0.75rem;
-}
-
-.pd-impact-item {
-  padding: 1rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 1rem;
-  background: var(--panel-bg);
-}
-
-.pd-impact-item dt {
-  color: var(--color-muted);
-  font-size: 0.8125rem;
-}
-
-.pd-figure {
-  margin-top: 0.25rem;
-  color: var(--color-accent);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  font-weight: 800;
-  line-height: 1.05;
-}
-
-.pd-method {
-  margin-top: 0.5rem;
-  color: var(--color-muted);
-  font-size: 0.75rem;
-  line-height: 1.45;
-}
-
-.pd-cols {
-  display: grid;
-  gap: 2rem;
-}
-
-@media (min-width: 900px) {
-  .pd-cols {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2.5rem 3rem;
-  }
-}
-
-.pd-text {
-  line-height: 1.65;
-}
-
-.pd-text + .pd-text {
-  margin-top: 1rem;
-}
-
-.pd-kicker {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: var(--color-accent);
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.pd-problems {
-  display: grid;
-  gap: 1rem;
-  padding-left: 1.25rem;
-  list-style: decimal;
-}
-
-.pd-problems li::marker {
-  color: var(--color-accent);
-  font-weight: 800;
-}
-
-.pd-problem {
-  font-weight: 700;
-  line-height: 1.45;
-}
-
-.pd-approach {
-  margin-top: 0.25rem;
-  color: var(--color-muted);
-  line-height: 1.6;
-}
-
-.pd-list {
-  display: grid;
-  gap: 0.5rem;
-  padding-left: 1.25rem;
-  line-height: 1.55;
-  list-style: disc;
-}
-
-.pd-stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.pd-stack li {
-  padding: 0.25rem 0.75rem;
-  border: 1px solid var(--panel-border);
-  border-radius: 9999px;
-  color: var(--color-muted);
-  font-size: 0.8125rem;
 }
 
 /* ---------- Phones: the floating sound and rain toggles get their own strip ---------- */
