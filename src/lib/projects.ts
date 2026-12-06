@@ -14,6 +14,19 @@ export function getAllProjects(): Project[] {
   return [...projects].sort((a, b) => rank(a.slug) - rank(b.slug));
 }
 
+/**
+ * How many products the home grid shows: the 4 live web tools, which have the
+ * real usage (public, indexed sites anyone can open) and the most polish
+ * (measured benchmarks, Lighthouse 100). SyncPlay, a Windows download, keeps
+ * its /projects/syncplay page and its sitemap entry.
+ */
+export const TOP_COUNT = 4;
+
+/** The products on the home grid: the first TOP_COUNT in showcase order. */
+export function getTopProjects(): Project[] {
+  return getAllProjects().slice(0, TOP_COUNT);
+}
+
 /** Featured products, in showcase order. */
 export function getFeaturedProjects(): Project[] {
   return getAllProjects().filter((p) => p.featured);
