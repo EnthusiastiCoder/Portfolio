@@ -148,7 +148,8 @@ test.describe("project pages", () => {
     const project = projects.find((p) => p.slug === slug);
     expect(project, `project for slug ${slug}`).toBeDefined();
     // Anywhere on the card opens it: click the fan, not the name.
-    await card.locator("[data-fan]").click();
+    const box = await card.locator("[data-fan]").boundingBox();
+    await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await page.waitForURL(`**/projects/${slug}`);
     await expect(page.locator("h1")).toHaveText(project!.title);
   });
