@@ -2,11 +2,12 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-// WS2 (plans/2026-11-23_projects-deck-redesign.md): the deck's CSS contract.
-// Deck and fan keyframes move by transform only (no opacity), every deck rule is
-// behind the motion and animation-timeline gates, reduced motion and calm turn
-// it off, and no card or card ancestor ever sets opacity, filter, mask,
-// clip-path or mix-blend-mode, so each card's backdrop-filter frosts the rain.
+// plans/2026-12-06_portfolio-projects-grid.md: the projects grid's CSS contract.
+// The section is a normal one: nothing in it is pinned or scroll-driven (no
+// rule in scroll.css names it, no sticky). One column on phones, 2x2 from
+// 768 px. Every fan stays open (rotate on --k) and hover spreads it, and no
+// card or card ancestor sets opacity, filter, mask, clip-path or
+// mix-blend-mode, so each card's backdrop-filter frosts the rain.
 
 const SCROLL_CSS = readFileSync(path.resolve(process.cwd(), "src/app/scroll.css"), "utf8");
 const GLOBALS_CSS = readFileSync(path.resolve(process.cwd(), "src/app/globals.css"), "utf8");
@@ -117,108 +118,91 @@ function rules(tree: Block[]): { block: Block; parents: Block[] }[] {
   return out;
 }
 
-const keyframes = new Map<string, Block>();
-walk(scrollTree, (b) => {
-  const m = b.prelude.match(/^@(?:-webkit-)?keyframes\s+([\w-]+)/);
-  if (m) keyframes.set(m[1], b);
-});
-
-const disablesAnimation = (decls: Decl[]) =>
-  decls.length > 0 &&
-  decls.every(
-    (d) =>
-      (d.prop === "animation" || d.prop === "animation-name") &&
-      /^none\s*(!important)?$/.test(d.value),
-  );
-
-const inNoPreference = (parents: Block[]) =>
-  parents.some((p) => /@media[^{]*prefers-reduced-motion\s*:\s*no-preference/.test(p.prelude));
-const inTimelineSupports = (parents: Block[]) =>
-  parents.some((p) => /@supports[^{]*animation-timeline\s*:\s*view\(\)/.test(p.prelude));
-const inReduce = (parents: Block[]) =>
-  parents.some((p) => /@media[^{]*prefers-reduced-motion\s*:\s*reduce/.test(p.prelude));
-
-/** Tokens that name a deck card or one of its ancestors. */
+/** Tokens that name a grid card or one of its ancestors. */
 const CARD_OR_ANCESTOR = [
-  /\[data-deck\]/,
-  /\[data-deck-pin\]/,
-  /\[data-deck-card\]/,
-  /\.deck(?![\w-])/,
-  /\.deck-pin(?![\w-])/,
-  /\.deck-card(?![\w-])/,
-  /\.projects-flow(?![\w-])/,
+  /\[data-project-grid\]/,
+  /\[data-project-card\]/,
+  /\.pj-grid(?![\w-])/,
+  /\.pj-card(?![\w-])/,
   /\.sect--projects(?![\w-])/,
 ];
 
-const FAN = /\.fan-card(?![\w-])|\[data-fan-card\]|\.ov-fan(?![\w-])|\[data-fan\]/;
+/** Anything that names the projects section, its grid, cards or fans. */
+const GRID_HOOK =
+  /\[data-project-(?:grid|card)\]|\.pj-[\w-]+|\.fan-[\w-]+|\[data-fan(?:-card)?\]|\.sect--projects|#projects/;
 
-describe("deck CSS (WS2)", () => {
-  it("C1: deck-* and fan-* keyframes exist and move by transform only, never opacity", () => {
-    for (const name of ["deck-rise2", "deck-rise1", "deck-peel", "fan-open"]) {
-      expect(keyframes.has(name), `@keyframes ${name}`).toBe(true);
-    }
-    const allowed = new Set(["transform", "translate", "rotate", "scale"]);
+const FAN = /\.fan-card(?![\w-])|\[data-fan-card\]|\.pj-fan(?![\w-])|\[data-fan\]/;
+
+/** Rules whose selector's last compound matches `re`, with their parents. */
+function rulesOn(tree: Block[], re: RegExp) {
+  return rules(tree).filter(({ block }) =>
+    splitList(block.prelude).some((s) => re.test(lastCompound(s))),
+  );
+}
+
+describe("projects grid CSS", () => {
+  it("G1: nothing in the section is scroll-driven: scroll.css never names it, and no deck or fan keyframes remain", () => {
+    const named = rules(scrollTree)
+      .map(({ block }) => block.prelude)
+      .filter((prelude) => GRID_HOOK.test(prelude) || /deck/.test(prelude));
+    expect(named).toEqual([]);
+    const kf: string[] = [];
+    walk(scrollTree, (b) => {
+      const m = b.prelude.match(/^@(?:-webkit-)?keyframes\s+([\w-]+)/);
+      if (m && /^(deck|fan)-/.test(m[1])) kf.push(m[1]);
+    });
+    expect(kf).toEqual([]);
+    expect(GLOBALS_CSS).not.toMatch(/deck/);
+  });
+
+  it("G2: no card, grid or section rule pins anything (no sticky, no fixed)", () => {
     const bad: string[] = [];
-    for (const [name, kf] of keyframes) {
-      if (!/^(deck|fan)-/.test(name)) continue;
-      for (const step of kf.children) {
-        for (const d of declarations(step.body)) {
-          if (!allowed.has(d.prop)) bad.push(`${name} ${step.prelude}: ${d.prop}`);
-        }
+    for (const { block } of rules(globalsTree)) {
+      if (!splitList(block.prelude).some((s) => GRID_HOOK.test(s))) continue;
+      for (const d of declarations(block.body)) {
+        if (d.prop === "position" && /sticky|fixed/.test(d.value)) bad.push(block.prelude);
       }
     }
     expect(bad).toEqual([]);
   });
 
-  it("C2: every [data-deck rule in scroll.css is gated by no-preference and animation-timeline support; the pin is sticky", () => {
-    const deckRules = rules(scrollTree).filter(({ block }) => block.prelude.includes("[data-deck"));
-    expect(deckRules.length, "deck rules in scroll.css").toBeGreaterThan(0);
-    const ungated: string[] = [];
-    let pinSticky = false;
-    for (const { block, parents } of deckRules) {
-      const decls = declarations(block.body);
-      // The reduced-motion and calm opt-outs live outside the gates by design.
-      const optOut =
-        disablesAnimation(decls) &&
-        (inReduce(parents) || /\[data-effects=["']?calm["']?\]/.test(block.prelude));
-      if (optOut) continue;
-      if (!inNoPreference(parents) || !inTimelineSupports(parents)) ungated.push(block.prelude);
-      const pinSelector = splitList(block.prelude).some((s) =>
-        /\[data-deck-pin\]$/.test(lastCompound(s)),
-      );
-      if (pinSelector && decls.some((d) => d.prop === "position" && d.value === "sticky")) {
-        pinSticky = true;
-      }
-    }
-    expect(ungated).toEqual([]);
-    expect(pinSticky, "[data-deck-pin] { position: sticky }").toBe(true);
+  it("G3: one column by default, two columns from 768 px", () => {
+    const grid = rulesOn(globalsTree, /^\.pj-grid$/);
+    const sets = (block: Block, re: RegExp) =>
+      declarations(block.body).some((d) => d.prop === "grid-template-columns" && re.test(d.value));
+    expect(
+      grid.some(({ block, parents }) => parents.length === 0 && sets(block, /^minmax\(0, 1fr\)$/)),
+      ".pj-grid { grid-template-columns: minmax(0, 1fr) }",
+    ).toBe(true);
+    expect(
+      grid.some(
+        ({ block, parents }) =>
+          parents.some((p) => /@media[^{]*min-width:\s*768px/.test(p.prelude)) &&
+          sets(block, /^repeat\(2,/),
+      ),
+      "@media (min-width: 768px) .pj-grid { grid-template-columns: repeat(2, ...) }",
+    ).toBe(true);
   });
 
-  it("C3: reduced motion and calm turn off deck card and fan card animations", () => {
-    const covered = { reduce: new Set<string>(), calm: new Set<string>() };
-    for (const { block, parents } of rules(scrollTree)) {
-      const decls = declarations(block.body);
-      const off = decls.some((d) => d.prop === "animation" && /^none\s*!important$/.test(d.value));
-      if (!off) continue;
-      for (const sel of splitList(block.prelude)) {
-        for (const hook of ["[data-deck-card]", "[data-fan-card]"]) {
-          if (!sel.includes(hook)) continue;
-          if (inReduce(parents)) covered.reduce.add(hook);
-          if (/\[data-effects=["']?calm["']?\]/.test(sel)) covered.calm.add(hook);
-        }
-      }
-    }
-    expect([...covered.reduce].sort(), "under prefers-reduced-motion: reduce").toEqual([
-      "[data-deck-card]",
-      "[data-fan-card]",
-    ]);
-    expect([...covered.calm].sort(), 'under html[data-effects="calm"]').toEqual([
-      "[data-deck-card]",
-      "[data-fan-card]",
-    ]);
+  it("G4: every fan is open at rest (rotate on --k) outside any motion gate, and hover spreads it", () => {
+    const open = rulesOn(globalsTree, /^\.fan-card$/).filter(
+      ({ block, parents }) =>
+        parents.length === 0 &&
+        declarations(block.body).some(
+          (d) =>
+            d.prop === "rotate" && /var\(--k\)/.test(d.value) && /var\(--fan-a\)/.test(d.value),
+        ),
+    );
+    expect(open.length, ".fan-card { rotate: calc(var(--k) * var(--fan-a)) }").toBeGreaterThan(0);
+    const hover = rules(globalsTree).filter(
+      ({ block }) =>
+        splitList(block.prelude).some((s) => /\.pj-card:hover\s+\.fan-card$/.test(s.trim())) &&
+        declarations(block.body).some((d) => d.prop === "--fan-hover" && d.value !== "0deg"),
+    );
+    expect(hover.length, ".pj-card:hover .fan-card { --fan-hover }").toBeGreaterThan(0);
   });
 
-  it("C4: no rule on a card or card ancestor sets opacity, filter, mask, clip-path, mix-blend-mode or such will-change", () => {
+  it("G5: no rule on a card or card ancestor sets opacity, filter, mask, clip-path, mix-blend-mode or such will-change", () => {
     const bad: string[] = [];
     for (const [file, tree] of [
       ["globals.css", globalsTree],
@@ -252,23 +236,16 @@ describe("deck CSS (WS2)", () => {
     expect(bad).toEqual([]);
   });
 
-  it("C5: .deck-card frosts with backdrop-filter: blur(12px)", () => {
-    let found = false;
-    for (const { block } of rules(globalsTree)) {
-      const onCard = splitList(block.prelude).some((s) => /^\.deck-card$/.test(lastCompound(s)));
-      if (!onCard) continue;
-      if (
-        declarations(block.body).some(
-          (d) => d.prop === "backdrop-filter" && /blur\(12px\)/.test(d.value),
-        )
-      ) {
-        found = true;
-      }
-    }
+  it("G6: .pj-card frosts with backdrop-filter: blur(12px)", () => {
+    const found = rulesOn(globalsTree, /^\.pj-card$/).some(({ block }) =>
+      declarations(block.body).some(
+        (d) => d.prop === "backdrop-filter" && /blur\(12px\)/.test(d.value),
+      ),
+    );
     expect(found).toBe(true);
   });
 
-  it("C6: red and blue tint the shots with hue-rotate, applied to the fan image as a filter", () => {
+  it("G7: red and blue tint the shots with hue-rotate, applied to the fan image as a filter", () => {
     const tint = { red: false, blue: false };
     let applied = false;
     for (const { block } of rules(globalsTree)) {
@@ -295,20 +272,15 @@ describe("deck CSS (WS2)", () => {
     expect(applied, "filter: var(--shot-tint ...) on the fan img").toBe(true);
   });
 
-  it("C7: no fan image is cropped with object-fit: cover", () => {
+  it("G8: no fan image is cropped with object-fit: cover", () => {
     const bad: string[] = [];
-    for (const [file, tree] of [
-      ["globals.css", globalsTree],
-      ["scroll.css", scrollTree],
-    ] as const) {
-      for (const { block } of rules(tree)) {
-        const fanSel = splitList(block.prelude).filter((s) => FAN.test(s));
-        if (fanSel.length === 0) continue;
-        for (const d of declarations(block.body)) {
-          if (d.prop !== "object-fit") continue;
-          if (!/^contain(\s*!important)?$/.test(d.value))
-            bad.push(`${file} ${fanSel.join(", ")} { object-fit: ${d.value} }`);
-        }
+    for (const { block } of rules(globalsTree)) {
+      const fanSel = splitList(block.prelude).filter((s) => FAN.test(s));
+      if (fanSel.length === 0) continue;
+      for (const d of declarations(block.body)) {
+        if (d.prop !== "object-fit") continue;
+        if (!/^contain(\s*!important)?$/.test(d.value))
+          bad.push(`globals.css ${fanSel.join(", ")} { object-fit: ${d.value} }`);
       }
     }
     expect(bad).toEqual([]);
