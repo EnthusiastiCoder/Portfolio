@@ -30,13 +30,16 @@ export default function DeckController() {
     // scroll position decides.
     const update = (front?: number) => {
       const p = Math.min(1, Math.max(0, -deck.getBoundingClientRect().top / travel())) * (n - 1);
+      // The move from card i to i + 1 fills the whole segment (p = i to i + 1)
+      // and tracks the scroll 1:1, so the next card is in front once the
+      // leaving one is halfway gone.
       const next =
-        typeof front === "number" ? front : Math.min(n - 1, Math.max(0, Math.floor(p + 0.25)));
-      // Near: the cards showing more than a peeking edge. A card rises into
-      // view over the second half of the segment before its own (from p =
-      // i - 0.5) and has peeled off screen at p = i + 1; a little lead keeps
-      // the frost on before the move starts.
-      const near = cards.map((_, i) => i === next || (p > i - 0.6 && p < i + 1));
+        typeof front === "number" ? front : Math.min(n - 1, Math.max(0, Math.floor(p + 0.5)));
+      // Near: the cards showing more than a peeking edge. A card is uncovered
+      // as the card in front of it peels, from p = i - 1, and has peeled off
+      // screen at p = i + 1; a little lead keeps the frost on before the move
+      // starts.
+      const near = cards.map((_, i) => i === next || (p > i - 1.05 && p < i + 1));
       const key = `${next}:${near.map(Number).join("")}`;
       if (key === state) return;
       state = key;
