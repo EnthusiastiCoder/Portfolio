@@ -14,7 +14,7 @@ async function open(page: Page, pill: "red" | "blue" | "both"): Promise<void> {
   await expect(page.locator("html")).toHaveAttribute("data-pill", pill);
 }
 
-/** Scrolls the deck to the hold position of the card with this heading (the still part of its segment). */
+/** Scrolls the deck to the hold position of the card with this heading (the rest at its segment boundary). */
 async function showOverview(page: Page, headingId: string) {
   await page.evaluate((id) => {
     const deck = document.querySelector<HTMLElement>("[data-deck]")!;
@@ -23,7 +23,7 @@ async function showOverview(page: Page, headingId: string) {
     const n = all.length;
     const top = deck.getBoundingClientRect().top + window.scrollY;
     const travel = deck.offsetHeight - window.innerHeight;
-    const p = Math.min(i + 0.2, n - 1);
+    const p = Math.min(i, n - 1);
     window.scrollTo({ top: top + (travel * p) / (n - 1), behavior: "instant" });
   }, headingId);
   // Let the scroll-driven deck catch up with the new position.

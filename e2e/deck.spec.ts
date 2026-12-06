@@ -3,9 +3,10 @@ import { frames, settle } from "./helpers/settle";
 
 // WS2 (plans/2026-11-23_projects-deck-redesign.md): the projects section is a
 // "3D deck in a folder" in every mode. The section pins; each scroll segment
-// holds the front card still, then peels it up and out in perspective while
-// the next card rises. Each card frosts the rain (no opacity/filter/mask on it
-// or any ancestor) and shows a fan of 3 usage shots on one shared hinge.
+// peels the front card up and out in perspective, tracking the scroll 1:1
+// (no hold, no burst), while the next card rises. Each card frosts the rain
+// (no opacity/filter/mask on it or any ancestor) and shows a fan of 3 usage
+// shots on one shared hinge.
 //
 // Hooks: [data-deck], [data-deck-pin], article[data-deck-card] (data-current,
 // data-near, --i), [data-fan], figure[data-fan-card] (--k), #pj-<slug>.
@@ -50,10 +51,10 @@ async function scrollDeck(page: Page, p: number): Promise<void> {
   await settle(page, "#projects article[data-deck-card], #projects figure[data-fan-card]");
 }
 
-/** Hold position of card i: the first part of its segment, where nothing moves. */
-const hold = (i: number) => Math.min(i + 0.2, N - 1);
+/** Rest position of card i: the segment boundary, where card i sits flat in front. */
+const hold = (i: number) => i;
 /** Halfway through the move from card i to card i+1. */
-const midPeel = (i: number) => i + 0.75;
+const midPeel = (i: number) => i + 0.5;
 
 type CardState = {
   current: boolean;
@@ -98,7 +99,9 @@ async function cards(page: Page): Promise<CardState[]> {
           m.m43,
           m.m44,
         ];
-        identity = got.every((v, k) => Math.abs(v - id[k]) <= 0.01);
+        // Translation (m41-m43, in px) gets 1px: with a 1:1 scrub, scroll
+        // rounding can land a fraction of a pixel into the move.
+        identity = got.every((v, k) => Math.abs(v - id[k]) <= (k >= 12 && k <= 14 ? 1 : 0.01));
       }
       return {
         current: el.hasAttribute("data-current"),

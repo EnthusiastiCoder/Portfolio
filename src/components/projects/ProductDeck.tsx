@@ -6,12 +6,12 @@ import type { Project } from "@/data/projects";
 /**
  * The products as a 3D deck of cards standing in a folder, in every mode. A
  * tall wrapper holds a sticky, viewport-high pin; scroll.css scrubs the cards
- * on the wrapper's view timeline: each segment holds the front card still,
- * then peels it up and out of the folder in perspective while the next one
- * rises to the front. No wheel handling: native scroll drives it. Without
- * support, under reduced motion or in calm, the cards are a plain list, one
- * per screen. Each card is a frosted surface; nothing above it may set
- * opacity, filter or mask, so the rain behind it stays blurred.
+ * on the wrapper's view timeline, 1:1 with the scroll: over each segment the
+ * front card peels up and out of the folder by exactly the distance scrolled
+ * while the next one rises to the front. No wheel handling: native scroll
+ * drives it. Without support, under reduced motion or in calm, the cards are
+ * a plain list, one per screen. Each card is a frosted surface; nothing above
+ * it may set opacity, filter or mask, so the rain behind it stays blurred.
  */
 export default function ProductDeck({ projects }: { projects: Project[] }) {
   const count = projects.length;
